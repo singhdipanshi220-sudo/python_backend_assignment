@@ -1,0 +1,53 @@
+# import os
+# import psycopg
+# from dotenv import load_dotenv
+# from psycopg.rows import dict_row
+# load_dotenv()
+# URL = os.environ["DATABASE_URL"]
+# def get_conn():
+# return psycopg.connect(URL, row_factory=dict_row)
+# # setup.py
+# from db import get_conn
+# with get_conn() as conn:
+# conn.execute("""
+# CREATE TABLE IF NOT EXISTS items (
+# id SERIAL PRIMARY KEY,
+# name TEXT NOT NULL UNIQUE,
+# price INT NOT NULL CHECK (price > 0)
+# )
+# """)
+# conn.execute("""
+# INSERT INTO items (name, price)
+# VALUES ('Chai', 10), ('Idli', 30), ('Vada pav', 15)
+# """)
+# print("items ready")
+
+# from fastapi import FastAPI, HTTPException
+# from psycopg.errors import UniqueViolation
+# from pydantic import BaseModel, Field
+# from db import get_conn
+# app = FastAPI()
+# class ItemIn(BaseModel):
+# name: str = Field(min_length=1)
+# price: int = Field(gt=0)
+# @app.get("/items/{item_id}")
+# def get_item(item_id: int):
+# sql = "SELECT * FROM items WHERE id = %s"
+# with get_conn() as conn:
+# row = conn.execute(sql, (item_id,)).fetchone()
+# if row is None:
+# raise HTTPException(404, "Item not found")
+# return row
+
+# @app.post("/items", status_code=201)
+# def add_item(item: ItemIn):
+# sql = """
+# INSERT INTO items (name, price)
+# VALUES (%s, %s) RETURNING *
+# """
+# try:
+# with get_conn() as conn:
+# cur = conn.execute(sql, (item.name, item.price))
+# return cur.fetchone()
+# except UniqueViolation:
+# raise HTTPException(409, "Name already exists")m
